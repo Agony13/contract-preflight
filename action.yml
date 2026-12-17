@@ -1,0 +1,33 @@
+name: Contract Preflight
+description: Zero-dependency static security preflight for Solidity, Solana (Anchor), and Soroban (Rust) contracts.
+inputs:
+  path:
+    description: File or directory path to scan.
+    required: false
+    default: "."
+  fail-on-high:
+    description: Exit with code 1 when any HIGH severity candidate finding is detected ("true" or "false").
+    required: false
+    default: "true"
+  node-version:
+    description: Node.js version used by actions/setup-node.
+    required: false
+    default: "20"
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+    - name: Run contract-preflight
+      shell: bash
+      env:
+        CP_PATH: ${{ inputs.path }}
+        CP_FAIL_HIGH: ${{ inputs.fail-on-high }}
+      run: |
+        if [ "$CP_FAIL_HIGH" = "true" ]; then
+          node "${{ github.action_path }}/preflight.mjs" "$CP_PATH" --fail-on-high
+        else
+          node "${{ github.action_path }}/preflight.mjs" "$CP_PATH"
+        fi

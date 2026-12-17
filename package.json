@@ -1,0 +1,39 @@
+{
+  "name": "contract-preflight",
+  "version": "0.1.0",
+  "description": "Zero-dependency static security preflight CLI for Solidity, Solana (Anchor), and Soroban (Rust) smart contracts.",
+  "type": "module",
+  "bin": {
+    "contract-preflight": "./preflight.mjs"
+  },
+  "files": [
+    "preflight.mjs",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "solidity",
+    "solana",
+    "soroban",
+    "smart-contracts",
+    "security",
+    "audit",
+    "static-analysis",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Agony13/contract-preflight.git"
+  },
+  "homepage": "https://github.com/Agony13/contract-preflight#readme",
+  "bugs": {
+    "url": "https://github.com/Agony13/contract-preflight/issues"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  }
+}
