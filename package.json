@@ -1,6 +1,6 @@
 {
   "name": "contract-preflight",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Zero-dependency static security preflight CLI for Solidity, Solana (Anchor), and Soroban (Rust) smart contracts.",
   "type": "module",
   "bin": {
@@ -8,6 +8,7 @@
   },
   "files": [
     "preflight.mjs",
+    "action.yml",
     "README.md",
     "LICENSE"
   ],

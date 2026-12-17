@@ -5,6 +5,14 @@ inputs:
     description: File or directory path to scan.
     required: false
     default: "."
+  format:
+    description: Output format ("text", "json", or "markdown").
+    required: false
+    default: "text"
+  fail-on:
+    description: Exit non-zero threshold ("none", "high", "medium", or "any"). Overrides fail-on-high if set.
+    required: false
+    default: ""
   fail-on-high:
     description: Exit with code 1 when any HIGH severity candidate finding is detected ("true" or "false").
     required: false
@@ -24,10 +32,16 @@ runs:
       shell: bash
       env:
         CP_PATH: ${{ inputs.path }}
+        CP_FORMAT: ${{ inputs.format }}
+        CP_FAIL_ON: ${{ inputs.fail-on }}
         CP_FAIL_HIGH: ${{ inputs.fail-on-high }}
       run: |
-        if [ "$CP_FAIL_HIGH" = "true" ]; then
-          node "${{ github.action_path }}/preflight.mjs" "$CP_PATH" --fail-on-high
-        else
-          node "${{ github.action_path }}/preflight.mjs" "$CP_PATH"
+        FAIL_MODE="$CP_FAIL_ON"
+        if [ -z "$FAIL_MODE" ]; then
+          if [ "$CP_FAIL_HIGH" = "true" ]; then
+            FAIL_MODE="high"
+          else
+            FAIL_MODE="none"
+          fi
         fi
+        node "${{ github.action_path }}/preflight.mjs" "$CP_PATH" --format "$CP_FORMAT" --fail-on "$FAIL_MODE"

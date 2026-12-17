@@ -14,10 +14,16 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
       path.join(dir, 'Vote.sol'),
       `
       contract Vote {
+        function initialize(address owner_) external {
+          owner = owner_;
+        }
         function vote(bytes32[] calldata proof, bytes32 root) external {
           if (proof.length > 0) {
             require(MerkleProof.verify(proof, root, bytes32(0)));
           }
+        }
+        function sweep(IERC20 token, address to, uint256 amt) external {
+          token.transfer(to, amt);
         }
         function forward(address impl, bytes calldata data) external {
           impl.delegatecall(data);
@@ -25,12 +31,17 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
         function teardown(address payable to) external {
           selfdestruct(to);
         }
+        bytes32 constant TYPEHASH = keccak256("EIP712Domain(string name,string version)");
       }
     `
     );
     fs.writeFileSync(
       path.join(dir, 'program.rs'),
       `
+      #[allow(unused_must_use)]
+      pub fn initialize(env: &Env, admin: Address) {
+        env.storage().instance().set(&ADMIN, &admin);
+      }
       pub fn set_config(env: &Env) -> Result<(), Error> {
         require_admin(env);
         Ok(())
@@ -54,13 +65,9 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
     const parsed = JSON.parse(raw);
     const ids = new Set(parsed.findings.map((f) => f.id));
 
-    assert.ok(ids.has('SOL-01'), 'expected SOL-01');
-    assert.ok(ids.has('SOL-07'), 'expected SOL-07');
-    assert.ok(ids.has('SOL-08'), 'expected SOL-08');
-    assert.ok(ids.has('RS-01'), 'expected RS-01');
-    assert.ok(ids.has('RS-03'), 'expected RS-03');
-    assert.ok(ids.has('RS-05'), 'expected RS-05 for undocumented UncheckedAccount');
-    assert.ok(ids.has('RS-06'), 'expected RS-06');
+    for (const expected of ['SOL-01', 'SOL-02', 'SOL-03', 'SOL-04', 'SOL-07', 'SOL-08', 'RS-01', 'RS-02', 'RS-03', 'RS-04', 'RS-05', 'RS-06']) {
+      assert.ok(ids.has(expected), `expected ${expected} in ${[...ids].join(',')}`);
+    }
 
     const rs05Matches = parsed.findings.filter((f) => f.id === 'RS-05');
     assert.equal(rs05Matches.length, 1, 'documented AccountInfo with /// CHECK: should not trigger RS-05');
@@ -69,7 +76,60 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
   }
 });
 
-test('preflight supports single-file scan and --fail-on-high exit codes', () => {
+test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, and require_admin?', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preflight-neg-'));
+  try {
+    fs.writeFileSync(
+      path.join(dir, 'SafeVault.sol'),
+      `
+      // token.transfer(to, amt);
+      /*
+        function initialize(address a) external {}
+        impl.delegatecall(data);
+        selfdestruct(to);
+      */
+      contract SafeVault {
+        function initialize(address owner_) external reinitializer(2) {
+          owner = owner_;
+        }
+        function sweep(IERC20 token, address to, uint256 amt) external {
+          token.safeTransfer(to, amt);
+          bool ok = token.transfer(to, amt);
+          require(ok);
+          require(token.transferFrom(msg.sender, to, amt));
+          payable(to).transfer(1 ether);
+        }
+        bytes32 constant TYPEHASH = keccak256("EIP712Domain(string name,uint256 chainId,address verifyingContract)");
+      }
+    `
+    );
+    fs.writeFileSync(
+      path.join(dir, 'safe_program.rs'),
+      `
+      // require_admin(env);
+      pub fn initialize(env: &Env, admin: Address) {
+        admin.require_auth();
+      }
+      pub fn set_config(env: &Env) -> Result<(), Error> {
+        require_admin(env)?;
+        Ok(())
+      }
+      pub struct SafeAccounts<'info> {
+        /// CHECK: owner verified on instruction handler
+        pub documented: AccountInfo<'info>,
+      }
+    `
+    );
+
+    const raw = execFileSync(process.execPath, [CLI, dir, '--json'], { encoding: 'utf8' });
+    const parsed = JSON.parse(raw);
+    assert.equal(parsed.count, 0, `unexpected findings: ${JSON.stringify(parsed.findings)}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('preflight supports single-file scan, markdown format, and --fail-on exit codes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preflight-exit-'));
   try {
     const cleanSol = path.join(dir, 'Clean.sol');
@@ -83,11 +143,17 @@ test('preflight supports single-file scan and --fail-on-high exit codes', () => 
     assert.equal(medHighGate.status, 0, '--fail-on-high should exit 0 when only MEDIUM findings exist');
     const medAnyGate = spawnSync(process.execPath, [CLI, mediumSol, '--fail-on-any'], { encoding: 'utf8' });
     assert.equal(medAnyGate.status, 1, '--fail-on-any should exit 1 on MEDIUM finding');
+    const medNewGate = spawnSync(process.execPath, [CLI, mediumSol, '--fail-on', 'medium'], { encoding: 'utf8' });
+    assert.equal(medNewGate.status, 1, '--fail-on medium should exit 1 on MEDIUM finding');
+
+    const mdRun = spawnSync(process.execPath, [CLI, mediumSol, '--format', 'markdown'], { encoding: 'utf8' });
+    assert.equal(mdRun.status, 0);
+    assert.match(mdRun.stdout, /\| MEDIUM \| SOL-06 \| `MediumOnly\.sol:1` \|/);
 
     const highSol = path.join(dir, 'High.sol');
     fs.writeFileSync(highSol, 'contract H { function run(address a, bytes calldata d) external { a.delegatecall(d); } }\n');
-    const highRun = spawnSync(process.execPath, [CLI, highSol, '--fail-on-high'], { encoding: 'utf8' });
-    assert.equal(highRun.status, 1, '--fail-on-high should exit 1 on HIGH finding');
+    const highRun = spawnSync(process.execPath, [CLI, highSol, '--fail-on', 'high'], { encoding: 'utf8' });
+    assert.equal(highRun.status, 1, '--fail-on high should exit 1 on HIGH finding');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

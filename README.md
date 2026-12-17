@@ -14,6 +14,8 @@
 
 Before paying for a full audit — or even spinning up Slither/Aderyn/Anchor builds — `contract-preflight` scans `.sol` and `.rs` files in milliseconds using Node.js 18+ stdlib only and surfaces 14 recurring bug patterns seen in live DeFi, escrow, governance, and cross-chain contracts.
 
+Comments (`//` and `/* ... */`) are stripped while keeping line numbers exact, and `SafeERC20.safeTransfer`, assigned/checked ERC-20 transfers, `reinitializer`, and Anchor `/// CHECK:` doc comments are respected to keep noise low.
+
 ### Quick Start
 
 ```bash
@@ -23,19 +25,25 @@ cd contract-preflight
 # Scan the included synthetic examples
 node preflight.mjs examples
 
-# Scan your repo (JSON output or CI gate on HIGH findings)
+# Scan your repo (JSON, Markdown, or CI gate)
 node preflight.mjs ../my-protocol/contracts --json
-node preflight.mjs ../my-protocol/programs --fail-on-high
+node preflight.mjs ../my-protocol/contracts --format markdown
+node preflight.mjs ../my-protocol/programs --fail-on high
 ```
+
+CLI options:
+- `--format <text|json|markdown>` (or `--json`)
+- `--fail-on <none|high|medium|any>` (plus `--fail-on-high` / `--fail-on-any` aliases)
 
 ### GitHub Action
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: Agony13/contract-preflight@v0.1.0
+- uses: Agony13/contract-preflight@v0.2.0
   with:
     path: "./contracts"
-    fail-on-high: "true"
+    format: "markdown"
+    fail-on: "high"
 ```
 
 ### Rules (14 checks)
@@ -43,9 +51,9 @@ node preflight.mjs ../my-protocol/programs --fail-on-high
 | ID | Target | Severity | What it flags |
 |---|---|---|---|
 | `SOL-01` | Solidity | `HIGH` | Optional `MerkleProof.verify` skipped when `proof.length == 0` |
-| `SOL-02` | Solidity | `HIGH` | Public/external `initialize()` missing `initializer` modifier |
+| `SOL-02` | Solidity | `HIGH` | Public/external `initialize()` missing `initializer` / `reinitializer` |
 | `SOL-03` | Solidity | `MEDIUM` | `EIP712Domain(...)` missing `verifyingContract` |
-| `SOL-04` | Solidity | `MEDIUM` | Raw ERC-20 `.transfer()` / `.transferFrom()` return value ignored |
+| `SOL-04` | Solidity | `MEDIUM` | Unchecked statement-level ERC-20 `.transfer()` / `.transferFrom()` |
 | `SOL-05` | Solidity | `HIGH` | `minOut` / `minAmountOut <= 0` or `== 0` check on swap/buyback |
 | `SOL-06` | Solidity | `MEDIUM` | `tx.origin ==` used for authorization |
 | `SOL-07` | Solidity | `HIGH` | Low-level `.delegatecall(` target/storage layout risk |
@@ -82,7 +90,7 @@ Need a manual entry-point map, invariant review, or reproducible Foundry/Anchor 
 
 ## 中文
 
-在花大价钱请审计所之前——甚至不用配置 Slither / Aderyn / Anchor 编译环境——`contract-preflight` 只用 Node.js 18+ 原生标准库即可在毫秒内扫描 `.sol` 与 `.rs` 合约，定位实战 DeFi / 托管 / 跨链项目中最常见的 14 类高危与中危模式。
+在花大价钱请审计所之前——甚至不用配置 Slither / Aderyn / Anchor 编译环境——`contract-preflight` 只用 Node.js 18+ 原生标准库即可在毫秒内扫描 `.sol` 与 `.rs` 合约，自动剥离注释并定位实战 DeFi / 托管 / 跨链项目中最常见的 14 类高危与中危模式。
 
 ### 快速上手
 
@@ -93,9 +101,10 @@ cd contract-preflight
 # 扫描内置合成示例合约
 node preflight.mjs examples
 
-# 扫描你的项目（支持 JSON 输出与高危阻断）
+# 扫描你的项目（支持 JSON、Markdown 输出与分级门禁）
 node preflight.mjs ../my-protocol/contracts --json
-node preflight.mjs ../my-protocol/programs --fail-on-high
+node preflight.mjs ../my-protocol/contracts --format markdown
+node preflight.mjs ../my-protocol/programs --fail-on high
 ```
 
 ### 边界说明
