@@ -31,7 +31,7 @@ body:
       label: Requested Scope
       options:
         - Free 1-Page Initial Triage Sample (before committing anything)
-        - 48h Rapid Security Health-Check ($200-$400 USDC)
+        - Fixed-Scope Pre-Audit Preflight ($250 USDC, 48-72h)
         - 24h Audit Triage Prep Subcontracting for Researchers ($150-$300 USDC)
     validations:
       required: true

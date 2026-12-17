@@ -86,8 +86,8 @@ Scanned 2 file(s) — 7 candidate finding(s):
 
 Need manual pre-launch coverage before mainnet or a full audit?
 
-- **Free 1-Page Initial Triage Sample**: Share your repo link first and review concrete entry-point/edge-case observations at zero cost before paying anything.
-- **48h Rapid Security Health-Check (`$200–$400 USDC`)**: Complete state-changing entry-point access matrix, asset-flow & invariant checklist, cleaned static analysis, exact line-level fix diffs, and reproducible local Foundry/Anchor PoC for confirmed high-risk leads.
+- **Free 1-Page Initial Triage Sample**: Share your repo link or commit first and review concrete entry-point and edge-case observations at zero cost before paying anything.
+- **Fixed-Scope Pre-Audit Preflight (`$250 USDC`, 48–72h)**: State-changing entry-point access matrix, asset-flow & invariant checklist, cleaned static analysis, exact line-level fix diffs, and a reproducible local Foundry/Anchor PoC for confirmed high-risk leads. *(Scoped pre-screen only — not a full audit or a zero-vulnerability guarantee.)*
 - **24h Audit Triage Subcontracting (`$150–$300 USDC`)**: For independent security researchers stacking back-to-back audits.
 - **Settlement**: No KYC / no platform overhead (direct USDC/USDT).
 - **Start here**: [Request Security Triage](https://github.com/Agony13/contract-preflight/issues/new?template=security-triage.yml)
@@ -124,8 +124,8 @@ node preflight.mjs ../my-protocol/programs --fail-on high
 
 需要在主网上线或大所审计前做一次低门槛人工预审？
 
-- **免费 1 页初筛样本**：先发仓库链接看初步发现，确认有价值再决定是否下单，零前期风险。
-- **48 小时快速安全体检（`$200–$400 USDC`）**：完整状态变更入口权限矩阵、资金流与关键不变量排查清单、静态扫描去噪、精确到行号的修复 Diff，以及实锤隐患的本地 Foundry/Anchor 可复现 PoC。
+- **免费 1 页初筛样本**：先发仓库链接或目标 commit 看初步发现，确认有价值再决定是否下单，零前期风险。
+- **固定价合约上线前预筛（`$250 USDC`，48–72 小时交付）**：完整状态变更入口权限矩阵、资金流与关键不变量排查清单、静态扫描去噪、精确到行号的修复 Diff，以及实锤高危隐患的本地 Foundry/Anchor 可复现 PoC。（*时间盒前置预筛，不替代正式审计，也不承诺零漏洞。*）
 - **24 小时审计初筛分包（`$150–$300 USDC`）**：面向独立白帽研究员或小型审计团队。
 - **结算与对接**：免 KYC、直连钱包结算（USDC / USDT），点击 [提交安全体检 / 初筛申请](https://github.com/Agony13/contract-preflight/issues/new?template=security-triage.yml) 即可启动。
 
