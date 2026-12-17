@@ -1,0 +1,42 @@
+name: Pre-Audit Security Health-Check / Triage
+description: Request a free 1-page initial triage sample or a 24-48h manual pre-audit security health-check.
+title: "[Security Triage] "
+labels: ["triage"]
+body:
+  - type: dropdown
+    id: ecosystem
+    attributes:
+      label: Target Ecosystem
+      options:
+        - EVM / Solidity
+        - Solana / Anchor (Rust)
+        - Soroban (Rust)
+        - Multi-chain (EVM + Solana/Soroban)
+    validations:
+      required: true
+  - type: textarea
+    id: repo-scope
+    attributes:
+      label: Repository URL & Target Commit / Scope
+      description: Link to your repo (or commit hash) and list the core contracts/programs you want reviewed.
+      placeholder: |
+        - Repo URL: https://github.com/org/protocol
+        - Commit / Branch: main
+        - Key files or directories: contracts/vault/
+    validations:
+      required: true
+  - type: dropdown
+    id: requested-scope
+    attributes:
+      label: Requested Scope
+      options:
+        - Free 1-Page Initial Triage Sample (before committing anything)
+        - 48h Rapid Security Health-Check ($200-$400 USDC)
+        - 24h Audit Triage Prep Subcontracting for Researchers ($150-$300 USDC)
+    validations:
+      required: true
+  - type: input
+    id: timeline
+    attributes:
+      label: Target Mainnet / Audit Date
+      placeholder: e.g. Before testnet launch next week / by Jan 5

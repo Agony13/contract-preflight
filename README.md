@@ -80,11 +80,22 @@ Scanned 2 file(s) — 7 candidate finding(s):
   -> Document ownership/key invariants with `/// CHECK:` and validate the account in handler logic.
 ```
 
-### Scope & Limitations
+### Pre-Audit Security Health-Check (Manual Review)
 
 `contract-preflight` is a fast regex preflight, **not** a substitute for Slither, Foundry/Anchor invariant fuzzing, or manual security review. It intentionally skips `test/`, `tests/`, `mock/`, `script/`, `node_modules/`, `lib/`, and `target/` directories, and emits candidate leads for human verification.
 
-Need a manual entry-point map, invariant review, or reproducible Foundry/Anchor PoC before mainnet or a full audit? Open a GitHub issue in this repository and share your repo link.
+Need manual pre-launch coverage before mainnet or a full audit?
+
+- **Free 1-Page Initial Triage Sample**: Share your repo link first and review concrete entry-point/edge-case observations at zero cost before paying anything.
+- **48h Rapid Security Health-Check (`$200–$400 USDC`)**: Complete state-changing entry-point access matrix, asset-flow & invariant checklist, cleaned static analysis, exact line-level fix diffs, and reproducible local Foundry/Anchor PoC for confirmed high-risk leads.
+- **24h Audit Triage Subcontracting (`$150–$300 USDC`)**: For independent security researchers stacking back-to-back audits.
+- **Settlement**: No KYC / no platform overhead (direct USDC/USDT).
+- **Start here**: [Request Security Triage](https://github.com/Agony13/contract-preflight/issues/new?template=security-triage.yml)
+
+### Related Zero-Dependency Tools
+
+- **[agent-handoff-kit](https://github.com/Agony13/agent-handoff-kit)** (`pip install agent-handoff-tools`) — Zero-dependency Python CLI & GitHub Action to scan, redact, diff, and 3-way merge AI agent memory/handoff files (`MEMORY.md`, `CLAUDE.md`, `AGENTS.md`).
+- **[web-prototypes](https://github.com/Agony13/web-prototypes)** — Single-file vanilla HTML/CSS/JS interactive merchant & SaaS prototypes ([Live Showcase](https://agony13.github.io/web-prototypes/)).
 
 ---
 
@@ -107,11 +118,21 @@ node preflight.mjs ../my-protocol/contracts --format markdown
 node preflight.mjs ../my-protocol/programs --fail-on high
 ```
 
-### 边界说明
+### 人工安全体检与审计初筛服务
 
 本工具定位为**快速静态初筛前置检查**，不替代 Slither、Foundry/Anchor 不变量测试或人工深度审计；默认跳过 `test/`、`mock/`、`script/`、`node_modules/`、`target/` 等目录，所有命中项均需结合上下文人工复核。
 
-需要在主网上线前或正式审计前做人工状态变更入口矩阵、不变量梳理或本地 Fork PoC 预审？欢迎在本仓库提 Issue 附上仓库链接交流。
+需要在主网上线或大所审计前做一次低门槛人工预审？
+
+- **免费 1 页初筛样本**：先发仓库链接看初步发现，确认有价值再决定是否下单，零前期风险。
+- **48 小时快速安全体检（`$200–$400 USDC`）**：完整状态变更入口权限矩阵、资金流与关键不变量排查清单、静态扫描去噪、精确到行号的修复 Diff，以及实锤隐患的本地 Foundry/Anchor 可复现 PoC。
+- **24 小时审计初筛分包（`$150–$300 USDC`）**：面向独立白帽研究员或小型审计团队。
+- **结算与对接**：免 KYC、直连钱包结算（USDC / USDT），点击 [提交安全体检 / 初筛申请](https://github.com/Agony13/contract-preflight/issues/new?template=security-triage.yml) 即可启动。
+
+### 相关零依赖开源工具
+
+- **[agent-handoff-kit](https://github.com/Agony13/agent-handoff-kit)**（`pip install agent-handoff-tools`）：零依赖 Python CLI 与 GitHub Action，扫描/脱敏 AI Agent 记忆文件中的密钥并支持三方冲突合并。
+- **[web-prototypes](https://github.com/Agony13/web-prototypes)**：零构建单文件原生 HTML/CSS/JS 交互原型作品集（[在线预览](https://agony13.github.io/web-prototypes/)）。
 
 ### License
 

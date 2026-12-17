@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to this project are documented here.
+
+## [0.2.0] - 2026-12-16
+
+### Added
+- 14 total static checks across Solidity (`SOL-01`–`SOL-08`) and Rust/Anchor/Soroban (`RS-01`–`RS-06`), adding `delegatecall`, `selfdestruct`, Anchor `UncheckedAccount` / `AccountInfo` missing `/// CHECK:`, and raw `invoke`/`invoke_signed` CPI checks.
+- Comment stripper (`stripCommentsPreserveLines`) that removes `//` and `/* ... */` comments while preserving exact line numbers.
+- `--format <text|json|markdown>` output modes and `--fail-on <none|high|medium|any>` exit-code gating.
+- Composite GitHub Action (`action.yml`) for CI pull-request checks.
+
+## [0.1.0] - 2026-12-13
+
+### Added
+- Initial zero-dependency CLI covering `SOL-01`–`SOL-06` and `RS-01`–`RS-04` with JSON output and `--fail-on-high`.
