@@ -85,6 +85,14 @@ const SOL_RULES = [
     title: 'selfdestruct / suicide usage',
     regex: /\b(?:selfdestruct|suicide)\s*\(/g,
     hint: 'selfdestruct is deprecated (EIP-6780) and risky if reachable by non-admins.'
+  },
+  {
+    id: 'SOL-09',
+    severity: 'HIGH',
+    title: 'Unchecked low-level .call() return value',
+    regex: /\.\s*call\s*(?:\{[^}]*\}\s*)?\(/g,
+    hint: 'Capture the boolean return value `(bool ok, ) = target.call(...)` and check `require(ok)` (or handle failure).',
+    check: (raw, index, text) => isUncheckedSolCall(text, index)
   }
 ];
 
@@ -199,23 +207,45 @@ function parseArgs(argv) {
  * Strip // and /* *\/ comments while keeping double-quoted strings intact and
  * preserving newline positions so reported line numbers remain exact.
  */
-function isUncheckedSolTransfer(text, index, match) {
-  if (/^(?:payable\s*\(|super\b|I?ERC721\b)/i.test(match)) return false;
-
+function statementPrefix(text, index) {
   const stmtStart = Math.max(
     text.lastIndexOf(';', index - 1),
     text.lastIndexOf('{', index - 1),
     text.lastIndexOf('}', index - 1)
   ) + 1;
-  const stmtPrefix = text.slice(stmtStart, index).trim();
+  return text.slice(stmtStart, index).trim();
+}
+
+function hasOpenParenPrefix(prefix) {
+  let parenBal = 0;
+  for (let i = 0; i < prefix.length; i++) {
+    if (prefix[i] === '(') parenBal++;
+    else if (prefix[i] === ')') parenBal--;
+  }
+  return parenBal > 0;
+}
+
+function isUncheckedSolTransfer(text, index, match) {
+  if (/^(?:payable\s*\(|super\b|I?ERC721\b)/i.test(match)) return false;
+
+  const stmtPrefix = statementPrefix(text, index);
   if (stmtPrefix.length > 0) {
     if (/[=!]/.test(stmtPrefix) || /\breturn\b/.test(stmtPrefix)) return false;
-    let parenBal = 0;
-    for (let i = 0; i < stmtPrefix.length; i++) {
-      if (stmtPrefix[i] === '(') parenBal++;
-      else if (stmtPrefix[i] === ')') parenBal--;
+    if (hasOpenParenPrefix(stmtPrefix)) return false;
+  }
+  return true;
+}
+
+function isUncheckedSolCall(text, index) {
+  const stmtPrefix = statementPrefix(text, index);
+  if (stmtPrefix.length > 0) {
+    const eqIdx = stmtPrefix.indexOf('=');
+    if (eqIdx !== -1) {
+      const lhs = stmtPrefix.slice(0, eqIdx).trim();
+      if (!/^\(\s*,?\s*\)$/.test(lhs)) return false;
     }
-    if (parenBal > 0) return false;
+    if (/\breturn\b/.test(stmtPrefix)) return false;
+    if (hasOpenParenPrefix(stmtPrefix)) return false;
   }
   return true;
 }
