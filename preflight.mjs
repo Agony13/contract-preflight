@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VERSION = '0.2.0';
+const VERSION = '0.2.1';
 
 const SKIP_DIRS = new Set([
   'node_modules',
@@ -54,8 +54,9 @@ const SOL_RULES = [
     id: 'SOL-04',
     severity: 'MEDIUM',
     title: 'Unchecked raw ERC20 transfer / transferFrom return value',
-    regex: /(?:^|[;{}])\s*(?!payable\s*\()[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\([^)]*\))?\s*\.\s*transfer(?:From)?\s*\([^;]+\);/gm,
-    hint: 'Prefer SafeERC20.safeTransfer / safeTransferFrom or check the boolean return value.'
+    regex: /\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*|\([^();{}]*\))?\s*\.\s*transfer(?:From)?\s*\([^;]*\)\s*;/g,
+    hint: 'Prefer SafeERC20.safeTransfer / safeTransferFrom or check the boolean return value.',
+    check: (raw, index, text, match) => isUncheckedSolTransfer(text, index, match)
   },
   {
     id: 'SOL-05',
@@ -100,7 +101,8 @@ const RUST_RULES = [
     severity: 'HIGH',
     title: 'Soroban initialize() without __constructor or require_auth()',
     regex: /pub\s+fn\s+initialize\s*\([^)]*\)[^{]*\{(?:(?!require_auth).){0,350}\}/gs,
-    hint: 'Prefer Soroban __constructor or require_auth() to prevent deployment frontrunning.'
+    hint: 'Prefer Soroban __constructor or require_auth() to prevent deployment frontrunning.',
+    check: (raw, index, text, match) => isSorobanInitWithoutAuth(text, match)
   },
   {
     id: 'RS-03',
@@ -122,12 +124,7 @@ const RUST_RULES = [
     title: 'Anchor UncheckedAccount / raw AccountInfo without /// CHECK: doc',
     regex: /(?:UncheckedAccount|AccountInfo)\s*<\s*'info\s*>/g,
     hint: 'Document ownership/key invariants with `/// CHECK:` and validate the account in handler logic.',
-    check: (rawText, index) => {
-      const prefix = rawText.slice(0, index);
-      const lines = prefix.split('\n');
-      const recent = lines.slice(Math.max(0, lines.length - 3), lines.length).join('\n');
-      return !/\/\/\/\s*CHECK\s*:/i.test(recent);
-    }
+    check: (raw, index, text) => isUndocumentedAnchorAccount(raw, index, text)
   },
   {
     id: 'RS-06',
@@ -202,6 +199,98 @@ function parseArgs(argv) {
  * Strip // and /* *\/ comments while keeping double-quoted strings intact and
  * preserving newline positions so reported line numbers remain exact.
  */
+function isUncheckedSolTransfer(text, index, match) {
+  if (/^(?:payable\s*\(|super\b|I?ERC721\b)/i.test(match)) return false;
+
+  const stmtStart = Math.max(
+    text.lastIndexOf(';', index - 1),
+    text.lastIndexOf('{', index - 1),
+    text.lastIndexOf('}', index - 1)
+  ) + 1;
+  const stmtPrefix = text.slice(stmtStart, index).trim();
+  if (stmtPrefix.length > 0) {
+    if (/[=!]/.test(stmtPrefix) || /\breturn\b/.test(stmtPrefix)) return false;
+    let parenBal = 0;
+    for (let i = 0; i < stmtPrefix.length; i++) {
+      if (stmtPrefix[i] === '(') parenBal++;
+      else if (stmtPrefix[i] === ')') parenBal--;
+    }
+    if (parenBal > 0) return false;
+  }
+  return true;
+}
+
+function isSorobanInitWithoutAuth(text, match) {
+  if (!/\bsoroban_sdk\b|#\[contractimpl\]/.test(text)) return false;
+  if (/&\s*(?:mut\s+)?self\b/.test(match)) return false;
+  return true;
+}
+
+function isUndocumentedAnchorAccount(raw, index, text) {
+  const lineStart = text.lastIndexOf('\n', index - 1) + 1;
+  const lineEndIdx = text.indexOf('\n', index);
+  const lineEnd = lineEndIdx === -1 ? text.length : lineEndIdx;
+  const linePrefix = text.slice(lineStart, index);
+  const fullLine = text.slice(lineStart, lineEnd);
+
+  if (linePrefix.includes('->') || /&\s*(?:'[A-Za-z_]\w*\s+)?$/.test(linePrefix)) {
+    return false;
+  }
+  if (/&\s*(?:'[A-Za-z_]\w*\s+)?(?:UncheckedAccount|AccountInfo)\s*<\s*'info\s*>/.test(fullLine)) {
+    return false;
+  }
+
+  let parenBal = 0;
+  let braceBal = 0;
+  let enclosingBraceIdx = -1;
+  const limit = Math.max(0, index - 4000);
+  for (let i = index - 1; i >= limit; i--) {
+    const ch = text[i];
+    if (ch === ')') parenBal++;
+    else if (ch === '(') {
+      parenBal--;
+      if (parenBal < 0 && braceBal === 0) return false;
+    } else if (ch === '}') {
+      braceBal++;
+    } else if (ch === '{') {
+      braceBal--;
+      if (braceBal < 0) {
+        enclosingBraceIdx = i;
+        break;
+      }
+    }
+  }
+  if (enclosingBraceIdx === -1) return false;
+
+  const headerStart = Math.max(
+    text.lastIndexOf(';', enclosingBraceIdx - 1),
+    text.lastIndexOf('{', enclosingBraceIdx - 1),
+    text.lastIndexOf('}', enclosingBraceIdx - 1)
+  ) + 1;
+  const header = text.slice(headerStart, enclosingBraceIdx);
+  if (!/\bstruct\b/.test(header)) return false;
+
+  const rawLines = raw.split('\n');
+  const currentLine = raw.slice(0, index).split('\n').length - 1;
+  let attrDepth = 0;
+  for (let i = currentLine - 1; i >= Math.max(0, currentLine - 30); i--) {
+    const l = rawLines[i];
+    if (/\/\/\/\s*CHECK\s*:/i.test(l)) return false;
+    let opens = 0;
+    let closes = 0;
+    for (let j = 0; j < l.length; j++) {
+      if (l[j] === '[') opens++;
+      else if (l[j] === ']') closes++;
+    }
+    attrDepth += closes - opens;
+    if (attrDepth > 0) continue;
+    const trimmed = l.trim();
+    if (trimmed === '' || trimmed.startsWith('//') || trimmed.startsWith('#[')) continue;
+    break;
+  }
+  return true;
+}
+
 function stripCommentsPreserveLines(code) {
   let out = '';
   let i = 0;
@@ -332,7 +421,7 @@ for (const file of files) {
     rule.regex.lastIndex = 0;
     let m;
     while ((m = rule.regex.exec(text)) !== null) {
-      if (rule.check && !rule.check(raw, m.index)) {
+      if (rule.check && !rule.check(raw, m.index, text, m[0])) {
         if (m.index === rule.regex.lastIndex) rule.regex.lastIndex++;
         continue;
       }

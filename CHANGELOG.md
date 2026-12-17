@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.1] - 2026-12-17
+
+### Improved
+- `SOL-04`: Ignore checked ERC-20 transfers inside `require(...)`, `if (...)`, `return`, `super.`, and `ERC721` contexts (including nested casts like `require(IERC20(token).transferFrom(...))`).
+- `RS-05`: Expand `/// CHECK:` lookback across multi-line `#[account(...)]` macros and restrict findings to Anchor `struct` fields (skipping helper function parameters/return types and non-struct blocks).
+- `RS-02`: Scope Soroban `initialize()` checks to files referencing `soroban_sdk` or `#[contractimpl]` (and skip `&self` / `&mut self` methods), preventing false positives on Solana Anchor state helpers.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

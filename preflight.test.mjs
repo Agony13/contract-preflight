@@ -38,6 +38,7 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
     fs.writeFileSync(
       path.join(dir, 'program.rs'),
       `
+      use soroban_sdk::{Env, Address};
       #[allow(unused_must_use)]
       pub fn initialize(env: &Env, admin: Address) {
         env.storage().instance().set(&ADMIN, &admin);
@@ -97,6 +98,13 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
           bool ok = token.transfer(to, amt);
           require(ok);
           require(token.transferFrom(msg.sender, to, amt));
+          require(
+            IERC20(address(token)).transferFrom(msg.sender, to, amt),
+            "transfer failed"
+          );
+          if (!token.transfer(to, amt)) revert();
+          super.transfer(to, amt);
+          IERC721(address(token)).transferFrom(msg.sender, to, amt);
           payable(to).transfer(1 ether);
         }
         bytes32 constant TYPEHASH = keccak256("EIP712Domain(string name,uint256 chainId,address verifyingContract)");
@@ -107,6 +115,13 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
       path.join(dir, 'safe_program.rs'),
       `
       // require_admin(env);
+      use anchor_lang::prelude::*;
+      pub struct StateCfg { pub flag: bool }
+      impl StateCfg {
+        pub fn initialize(&mut self) -> Result<()> {
+          Ok(())
+        }
+      }
       pub fn initialize(env: &Env, admin: Address) {
         admin.require_auth();
       }
@@ -114,9 +129,20 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
         require_admin(env)?;
         Ok(())
       }
+      pub fn transfer_helper<'info>(a: &AccountInfo<'info>, b: AccountInfo<'info>) -> AccountInfo<'info> {
+        b
+      }
       pub struct SafeAccounts<'info> {
         /// CHECK: owner verified on instruction handler
-        pub documented: AccountInfo<'info>,
+        #[account(
+          mut,
+          seeds = [
+            b"vault",
+            other.key().as_ref()
+          ],
+          bump,
+        )]
+        pub documented: UncheckedAccount<'info>,
       }
     `
     );
