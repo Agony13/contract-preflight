@@ -39,7 +39,7 @@ CLI options:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: Agony13/contract-preflight@v0.2.1
+- uses: Agony13/contract-preflight@v0.2.2
   with:
     path: "./contracts"
     format: "markdown"

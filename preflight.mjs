@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const VERSION = '0.2.1';
+const VERSION = '0.2.2';
 
 const SKIP_DIRS = new Set([
   'node_modules',
@@ -40,7 +40,7 @@ const SOL_RULES = [
     id: 'SOL-02',
     severity: 'HIGH',
     title: 'Unprotected public/external initialize without initializer modifier',
-    regex: /function\s+initialize\s*\([^)]*\)\s*(?:external|public)(?![^{]*\b(?:initializer|reinitializer)\b)[^{]*\{/gs,
+    regex: /function\s+initialize\s*\([^)]*\)\s*(?:external|public)(?![^{;]*\b(?:initializer|reinitializer)\b)[^{;]*\{/gs,
     hint: 'Ensure initialize() cannot be frontrun or called twice.'
   },
   {
@@ -102,7 +102,8 @@ const RUST_RULES = [
     severity: 'HIGH',
     title: 'Dropped Result on require_admin / auth helper (missing ?)',
     regex: /\brequire_admin\s*\([^)]*\)\s*;/g,
-    hint: 'Check whether require_admin returns Result<(), Error> and needs a trailing `?`.'
+    hint: 'Check whether require_admin returns Result<(), Error> and needs a trailing `?`.',
+    check: (raw, index, text) => isDroppedRequireAdmin(text, index)
   },
   {
     id: 'RS-02',
@@ -247,6 +248,17 @@ function isUncheckedSolCall(text, index) {
     if (/\breturn\b/.test(stmtPrefix)) return false;
     if (hasOpenParenPrefix(stmtPrefix)) return false;
   }
+  return true;
+}
+
+function isDroppedRequireAdmin(text, index) {
+  const stmtStart = Math.max(
+    text.lastIndexOf(';', index - 1),
+    text.lastIndexOf('{', index - 1),
+    text.lastIndexOf('}', index - 1)
+  ) + 1;
+  const stmtPrefix = text.slice(stmtStart, index).trim();
+  if (stmtPrefix.includes('=') || /\breturn\b/.test(stmtPrefix)) return false;
   return true;
 }
 

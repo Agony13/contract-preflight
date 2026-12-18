@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## [0.2.2] - 2026-12-18
+
+### Improved
+- `SOL-02`: Stop matching across `;` boundaries so Solidity `interface` `initialize(...) external;` declarations no longer trigger false positives against subsequent function bodies.
+- `RS-01`: Ignore `require_admin(...)` calls whose return value is assigned (`let admin = Self::require_admin(&env);`) or returned, preserving detection for bare dropped `Result` statements.
+
 ## [0.2.1] - 2026-12-17
 
 ### Improved

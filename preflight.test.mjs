@@ -92,6 +92,9 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
         impl.delegatecall(data);
         selfdestruct(to);
       */
+      interface IPoolManager {
+        function initialize(address pool, uint160 sqrtPriceX96) external returns (int24);
+      }
       contract SafeVault {
         function initialize(address owner_) external reinitializer(2) {
           owner = owner_;
@@ -132,6 +135,8 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
         admin.require_auth();
       }
       pub fn set_config(env: &Env) -> Result<(), Error> {
+        let admin = Self::require_admin(&env);
+        admin.require_auth();
         require_admin(env)?;
         Ok(())
       }
