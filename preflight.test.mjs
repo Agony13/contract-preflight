@@ -31,6 +31,9 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
         function teardown(address payable to) external {
           selfdestruct(to);
         }
+        function forwardCall(address target, bytes calldata data) external {
+          target.call{value: msg.value}(data);
+        }
         bytes32 constant TYPEHASH = keccak256("EIP712Domain(string name,string version)");
       }
     `
@@ -66,7 +69,7 @@ test('preflight detects Solidity and Rust/Anchor/Soroban rules accurately', () =
     const parsed = JSON.parse(raw);
     const ids = new Set(parsed.findings.map((f) => f.id));
 
-    for (const expected of ['SOL-01', 'SOL-02', 'SOL-03', 'SOL-04', 'SOL-07', 'SOL-08', 'RS-01', 'RS-02', 'RS-03', 'RS-04', 'RS-05', 'RS-06']) {
+    for (const expected of ['SOL-01', 'SOL-02', 'SOL-03', 'SOL-04', 'SOL-07', 'SOL-08', 'SOL-09', 'RS-01', 'RS-02', 'RS-03', 'RS-04', 'RS-05', 'RS-06']) {
       assert.ok(ids.has(expected), `expected ${expected} in ${[...ids].join(',')}`);
     }
 
@@ -106,6 +109,9 @@ test('preflight ignores comments, SafeERC20, checked transfers, reinitializer, a
           super.transfer(to, amt);
           IERC721(address(token)).transferFrom(msg.sender, to, amt);
           payable(to).transfer(1 ether);
+          (bool okCall, ) = address(token).call{value: 1 ether}("");
+          require(okCall);
+          require(address(token).call(""));
         }
         bytes32 constant TYPEHASH = keccak256("EIP712Domain(string name,uint256 chainId,address verifyingContract)");
       }
