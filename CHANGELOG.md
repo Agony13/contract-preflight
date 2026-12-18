@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [0.2.2] - 2026-12-18
 
+### Added
+- `SOL-09` (`HIGH`): detect unchecked low-level Solidity `.call()` return values (#3, thanks @Phantom6Paradise7).
+
 ### Improved
 - `SOL-02`: Stop matching across `;` boundaries so Solidity `interface` `initialize(...) external;` declarations no longer trigger false positives against subsequent function bodies.
 - `RS-01`: Ignore `require_admin(...)` calls whose return value is assigned (`let admin = Self::require_admin(&env);`) or returned, preserving detection for bare dropped `Result` statements.

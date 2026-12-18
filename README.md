@@ -12,7 +12,7 @@
 
 ## English
 
-Before paying for a full audit — or even spinning up Slither/Aderyn/Anchor builds — `contract-preflight` scans `.sol` and `.rs` files in milliseconds using Node.js 18+ stdlib only and surfaces 14 recurring bug patterns seen in live DeFi, escrow, governance, and cross-chain contracts.
+Before paying for a full audit — or even spinning up Slither/Aderyn/Anchor builds — `contract-preflight` scans `.sol` and `.rs` files in milliseconds using Node.js 18+ stdlib only and surfaces 15 recurring bug patterns seen in live DeFi, escrow, governance, and cross-chain contracts.
 
 Comments (`//` and `/* ... */`) are stripped while keeping line numbers exact, and `SafeERC20.safeTransfer`, assigned/checked ERC-20 transfers, `reinitializer`, and Anchor `/// CHECK:` doc comments are respected to keep noise low.
 
@@ -46,7 +46,7 @@ CLI options:
     fail-on: "high"
 ```
 
-### Rules (14 checks)
+### Rules (15 checks)
 
 | ID | Target | Severity | What it flags |
 |---|---|---|---|
@@ -58,6 +58,7 @@ CLI options:
 | `SOL-06` | Solidity | `MEDIUM` | `tx.origin ==` used for authorization |
 | `SOL-07` | Solidity | `HIGH` | Low-level `.delegatecall(` target/storage layout risk |
 | `SOL-08` | Solidity | `MEDIUM` | `selfdestruct(` / `suicide(` usage |
+| `SOL-09` | Solidity | `HIGH` | Unchecked low-level `.call()` return value |
 | `RS-01` | Rust | `HIGH` | `require_admin(...);` dropping `Result` (missing trailing `?`) |
 | `RS-02` | Rust / Soroban | `HIGH` | `pub fn initialize` without `require_auth()` or `__constructor` |
 | `RS-03` | Rust | `HIGH` | `if min_amount_out <= 0` slippage guard vulnerable to `min = 1` |
@@ -101,7 +102,7 @@ Need manual pre-launch coverage before mainnet or a full audit?
 
 ## 中文
 
-在花大价钱请审计所之前——甚至不用配置 Slither / Aderyn / Anchor 编译环境——`contract-preflight` 只用 Node.js 18+ 原生标准库即可在毫秒内扫描 `.sol` 与 `.rs` 合约，自动剥离注释并定位实战 DeFi / 托管 / 跨链项目中最常见的 14 类高危与中危模式。
+在花大价钱请审计所之前——甚至不用配置 Slither / Aderyn / Anchor 编译环境——`contract-preflight` 只用 Node.js 18+ 原生标准库即可在毫秒内扫描 `.sol` 与 `.rs` 合约，自动剥离注释并定位实战 DeFi / 托管 / 跨链项目中最常见的 15 类高危与中危模式。
 
 ### 快速上手
 
